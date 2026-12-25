@@ -30,6 +30,12 @@ Copy [`kiwi.js`](kiwi.js) to your site, and add one line to your page:
 <script src="kiwi.js" defer></script>
 ```
 
+Or use the full URL, with nothing to copy:
+
+```html
+<script src="https://paulbeard.name/projects/kiwijs/kiwi.js" defer></script>
+```
+
 There's nothing to build, and it loads no other files.
 
 ## Options
