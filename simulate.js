@@ -23,7 +23,7 @@ function numbers(seed) {
     };
 }
 
-function world(seed, still = false) {
+function world(seed, still = false, dataset = {}) {
     const random = numbers(seed);
     const state = { now: 0, scroll: 0, next: null, attached: new Set(), random };
 
@@ -87,7 +87,7 @@ function world(seed, still = false) {
     page.matchMedia = () => ({ matches: still, addEventListener() {} });
     const document = new Element("document");
     Object.assign(document, {
-        currentScript: { dataset: { autostart: "off" } },
+        currentScript: { dataset: { autostart: "off", ...dataset } },
         body: new Element("BODY"),
         createElement: (name) => new Element(name),
         querySelectorAll: () => ledges,
@@ -102,7 +102,7 @@ function world(seed, still = false) {
         return source.replace(from, () => to);
     };
     let source = read("kiwi.js");
-    source = replace(source, "    window.KiwiJS = api;", "    window.inside = { get pets() { return pets; }, get props() { return props; }, EVENTS, KINDS };\n    window.KiwiJS = api;");
+    source = replace(source, "    window.KiwiJS = api;", "    window.inside = { get pets() { return pets; }, get props() { return props; }, EVENTS, KINDS, SURPRISES };\n    window.KiwiJS = api;");
     source = replace(source, "function frame(kind, pose, size = 1, last = null) {", "function frame(kind, pose, size = 1, last = null) {\nreturn [kind + JSON.stringify(pose), { width: 96 }];");
     vm.runInNewContext(source, {
         window: page,
@@ -200,6 +200,9 @@ function testGuide() {
     const guide = read("index.html");
     assert(/^[\n -~]*$/.test(guide), "index.html has a character that should be a named entity");
     const readme = read("README.md");
+    const [, version] = read("kiwi.js").match(/Kiwi JS version (\d+\.\d+\.\d+)/);
+    const [, released] = read("CHANGELOG.md").match(/^## (\d+\.\d+\.\d+) - \d{4}-\d{2}-\d{2}$/m);
+    assert.strictEqual(version, released, "kiwi.js and CHANGELOG.md have different versions");
     const named = (attribute) => [...guide.matchAll(new RegExp(`${attribute}="(\\w+)"`, "g"))].map(([, name]) => name).sort();
     assert.deepStrictEqual(named("data-add"), Object.keys(inside.KINDS).sort());
     assert.deepStrictEqual(named("data-happen"), Object.keys(inside.EVENTS).sort());
@@ -207,17 +210,55 @@ function testGuide() {
         assert(readme.includes(`| \`data-${kind}\` | ${most} |`), `README.md has the wrong default for ${kind}`);
         assert(guide.includes(`<td><code>data-${kind}</code></td>\n                            <td>${most}</td>`), `index.html has the wrong default for ${kind}`);
     }
-    for (const event of Object.keys(inside.EVENTS)) {
-        assert(readme.includes(`\`${event}\``), `README.md doesn't name ${event}`);
+    assert.deepStrictEqual(Object.keys(inside.SURPRISES).sort(), Object.keys(inside.EVENTS).sort());
+    for (const [event, on] of Object.entries(inside.SURPRISES)) {
+        const normal = on ? "on" : "off";
+        assert(readme.includes(`| \`data-${event}\` | ${normal} |`), `README.md has the wrong default for ${event}`);
+        assert(guide.includes(`<td><code>data-${event}</code></td>\n                            <td>${normal}</td>`), `index.html has the wrong default for ${event}`);
     }
+}
+
+// What comes by itself, and whether anyone speaks, with these attributes on the script element, or these options
+function comes(seed, dataset, options = {}) {
+    const { inside, KiwiJS, state } = world(seed, false, dataset);
+    const tried = new Set();
+    // None of them can happen, so that each one that's allowed is tried
+    for (const event of Object.keys(inside.EVENTS)) {
+        inside.EVENTS[event] = () => {
+            tried.add(event);
+            return false;
+        };
+    }
+    KiwiJS.start(options);
+    let spoke = false;
+    for (let i = 0; i < 12000; i++) {
+        state.now += FRAME;
+        state.next(state.now);
+        spoke ||= inside.pets.some(({ words }) => words);
+    }
+    KiwiJS.stop();
+    return { tried: [...tried].sort(), spoke };
+}
+
+function testOptions(seed) {
+    const usual = ["butterfly", "fantail", "jandal", "magpie", "vote", "wire"];
+    const all = [...usual, "cones", "flyer", "muster", "skydiver"].sort();
+    assert.deepStrictEqual(comes(seed, {}), { tried: usual, spoke: false });
+    assert.deepStrictEqual(comes(seed, { events: "off", skydiver: "on" }).tried, []);
+    assert.deepStrictEqual(comes(seed, { skydiver: "on", flyer: "on", muster: "on", cones: "on", speech: "on" }), { tried: all, spoke: true });
+    assert.deepStrictEqual(comes(seed, { magpie: "off" }).tried, usual.filter((event) => event !== "magpie"));
+    assert.deepStrictEqual(comes(seed, {}, { flyer: true, skydiver: true, muster: true, cones: true, speech: true }), { tried: all, spoke: true });
+    assert.deepStrictEqual(comes(seed, { speech: "on" }, { events: false, speech: false }), { tried: [], spoke: false });
 }
 
 // Each part stands alone, so that they can run at the same time
 const PARTS = {
     guide: testGuide,
 
+    options: testOptions,
+
     busy(seed) {
-        const { never } = run(seed, { meddle: true, options: { most: 0 } });
+        const { never } = run(seed, { meddle: true, options: { most: 0, speech: true } });
         assert.deepStrictEqual(never, [], "These surprises never happened");
     },
 

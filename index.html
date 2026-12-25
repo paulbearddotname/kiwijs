@@ -163,13 +163,13 @@
                         <tr>
                             <td><button type="button" data-add="moa">Add a moa</button></td>
                             <td><code>data-moa</code></td>
-                            <td>1</td>
+                            <td>0</td>
                             <td>Stomps, and everyone nearby leaves the ground. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-add="eagle">Add a Haast's eagle</button></td>
                             <td><code>data-eagle</code></td>
-                            <td>1</td>
+                            <td>0</td>
                             <td>Picks up other animals, and puts them down somewhere else. Moa kick it. <strong role="status"></strong></td>
                         </tr>
                         <tr>
@@ -209,66 +209,80 @@
         <section>
             <h2><a id="surprises" href="#surprises">Surprises</a></h2>
 
-            <p>One turns up every minute or so, or when you ask:</p>
+            <p>
+                Choose one to make it happen now.
+                One also turns up by itself every minute or so, unless it's off by default, or you turn it off.
+            </p>
 
             <section class="table">
                 <table>
                     <thead>
                         <tr>
                             <th scope="col">Surprise</th>
-                            <th scope="col">Name</th>
+                            <th scope="col">Attribute</th>
+                            <th scope="col">Default</th>
                             <th scope="col">What happens</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
                             <td><button type="button" data-happen="skydiver">Send a skydiver</button></td>
-                            <td><code>skydiver</code></td>
+                            <td><code>data-skydiver</code></td>
+                            <td>off</td>
                             <td>Some freefall with a somersault, a few turns under a red parachute, then a swoop along the ground. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="flyer">Send a speed flyer</button></td>
-                            <td><code>flyer</code></td>
+                            <td><code>data-flyer</code></td>
+                            <td>off</td>
                             <td>Skims the ground under a small wing, then rolls. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="wire">Fetch number 8 wire</button></td>
-                            <td><code>wire</code></td>
+                            <td><code>data-wire</code></td>
+                            <td>on</td>
                             <td>A kea fixes your page. It holds, for a while. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="jandal" data-otherwise="It takes two animals standing in the same place. Add some more, or try again in a minute.">Lose a jandal</button></td>
-                            <td><code>jandal</code></td>
+                            <td><code>data-jandal</code></td>
+                            <td>on</td>
                             <td>Somebody hops about looking for it. It's usually the kea. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="muster" data-otherwise="Something else is going on. Try again in a minute.">Muster some sheep</button></td>
-                            <td><code>muster</code></td>
+                            <td><code>data-muster</code></td>
+                            <td>off</td>
                             <td>A dog brings a mob across the page, and one always goes the wrong way. They don't stay. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="cones" data-otherwise="Something else is going on. Try again in a minute.">Put out road cones</button></td>
-                            <td><code>cones</code></td>
+                            <td><code>data-cones</code></td>
+                            <td>off</td>
                             <td>They multiply along the bottom of the window, and nobody is working. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="magpie">Release a magpie</button></td>
-                            <td><code>magpie</code></td>
+                            <td><code>data-magpie</code></td>
+                            <td>on</td>
                             <td>It's spring, and it swoops everyone. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="vote" data-otherwise="It takes two birds standing in the same place. Add some more, or try again in a minute.">Hold an election</button></td>
-                            <td><code>vote</code></td>
-                            <td>Bird of the Year, with signs, speeches, and more votes than voters. <strong role="status"></strong></td>
+                            <td><code>data-vote</code></td>
+                            <td>on</td>
+                            <td>Bird of the Year, with signs, campaigning, and more votes than voters. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="fantail">Send a p&imacr;wakawaka</button></td>
-                            <td><code>fantail</code></td>
+                            <td><code>data-fantail</code></td>
+                            <td>on</td>
                             <td>A fantail follows whoever's walking. <strong role="status"></strong></td>
                         </tr>
                         <tr>
                             <td><button type="button" data-happen="butterfly">Release a butterfly</button></td>
-                            <td><code>butterfly</code></td>
+                            <td><code>data-butterfly</code></td>
+                            <td>on</td>
                             <td>It lands on somebody's head. <strong role="status"></strong></td>
                         </tr>
                     </tbody>
@@ -281,7 +295,7 @@
 
             <p>Set these on the script element:</p>
 
-<pre><code>&lt;script src="<a href="kiwi.js">kiwi.js</a>" data-most="6" data-sheep="2" data-eagle="0" defer&gt;&lt;/script&gt;</code></pre>
+<pre><code>&lt;script src="<a href="kiwi.js">kiwi.js</a>" data-most="6" data-sheep="2" data-speech="on" data-magpie="off" defer&gt;&lt;/script&gt;</code></pre>
 
             <section class="table">
                 <table>
@@ -313,8 +327,16 @@
                             <td>Stops the animals from rattling what they stand on. Either way, nothing on the page stays moved.</td>
                         </tr>
                         <tr>
+                            <td><code>data-speech="on"</code></td>
+                            <td>Gives the animals speech bubbles. They're off by default.</td>
+                        </tr>
+                        <tr>
                             <td><code>data-events="off"</code></td>
-                            <td>Stops the surprises, unless your own script asks for one.</td>
+                            <td>Stops all the surprises, unless your own script asks for one.</td>
+                        </tr>
+                        <tr>
+                            <td><code>data-skydiver="on"</code>, and so on</td>
+                            <td>Lets that surprise happen by itself, and <code>"off"</code> stops it. The table of surprises shows each one's default.</td>
                         </tr>
                         <tr>
                             <td><code>data-autostart="off"</code></td>
@@ -330,7 +352,7 @@
         <section>
             <h2><a id="scripts" href="#scripts">Control them from a script</a></h2>
 
-<pre><code>KiwiJS.start({ most: 6, sheep: 2, eagle: 0 });
+<pre><code>KiwiJS.start({ most: 6, sheep: 2, kea: 0, speech: true, magpie: false });
 KiwiJS.add("penguin");
 KiwiJS.happen("skydiver");</code></pre>
 
@@ -345,7 +367,7 @@ KiwiJS.happen("skydiver");</code></pre>
                     <tbody>
                         <tr>
                             <td><code>KiwiJS.start(options)</code></td>
-                            <td>Starts, or starts again. The options are the attributes without <code>data-</code>. Use <code>true</code> or <code>false</code> for <code>mischief</code> and <code>events</code>.</td>
+                            <td>Starts, or starts again. The options are the attributes without <code>data-</code>. Use <code>true</code> or <code>false</code> in place of <code>"on"</code> or <code>"off"</code>.</td>
                         </tr>
                         <tr>
                             <td><code>KiwiJS.stop()</code></td>

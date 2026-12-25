@@ -41,7 +41,9 @@ Set these on the script element, such as `data-most="6"`:
 | `data-scale` | How big they are, from 1 to 6. 2 by default. |
 | `data-ledges` | A CSS selector for what they can stand on, in place of the usual elements, such as headings, buttons, images, tables, and code. |
 | `data-mischief="off"` | Stops the animals from rattling what they stand on. Either way, nothing on the page stays moved. |
-| `data-events="off"` | Stops the surprises, unless your own script asks for one. |
+| `data-speech="on"` | Gives the animals speech bubbles. They're off by default. |
+| `data-events="off"` | Stops all the surprises, unless your own script asks for one. |
+| `data-skydiver="on"`, and so on | Lets that surprise happen by itself, and `"off"` stops it. The table of surprises shows each one's default. |
 | `data-autostart="off"` | Waits for your own script to start them. |
 
 The kinds, with how many of each can be there at once by default:
@@ -54,26 +56,41 @@ The kinds, with how many of each can be there at once by default:
 | Kākāpō | `data-kakapo` | 1 |
 | Penguin | `data-penguin` | 1 |
 | Takahē | `data-takahe` | 1 |
-| Moa | `data-moa` | 1 |
-| Haast's eagle | `data-eagle` | 1 |
+| Moa | `data-moa` | 0 |
+| Haast's eagle | `data-eagle` | 0 |
 | Sheep | `data-sheep` | 0 |
 | Cow | `data-cow` | 0 |
 | Cat | `data-cat` | 0 |
 | Dog | `data-dog` | 0 |
+
+The surprises, and whether each can happen by itself by default:
+
+| Surprise | Attribute | Default |
+| --- | --- | --- |
+| A skydiver | `data-skydiver` | off |
+| A speed flyer | `data-flyer` | off |
+| A kea with number 8 wire | `data-wire` | on |
+| A lost jandal | `data-jandal` | on |
+| A mob of sheep | `data-muster` | off |
+| Road cones | `data-cones` | off |
+| A magpie | `data-magpie` | on |
+| An election | `data-vote` | on |
+| A pīwakawaka | `data-fantail` | on |
+| A butterfly | `data-butterfly` | on |
 
 To let them stand on one more element, give it a `data-ledge` attribute.
 
 ## Control them from a script
 
 ```js
-KiwiJS.start({ most: 6, sheep: 2, eagle: 0 });
+KiwiJS.start({ most: 6, sheep: 2, kea: 0, speech: true, magpie: false });
 KiwiJS.add("penguin");
 KiwiJS.happen("skydiver");
 ```
 
 | Call | What it does |
 | --- | --- |
-| `KiwiJS.start(options)` | Starts, or starts again. The options are the attributes without `data-`. Use `true` or `false` for `mischief` and `events`. |
+| `KiwiJS.start(options)` | Starts, or starts again. The options are the attributes without `data-`. Use `true` or `false` in place of `"on"` or `"off"`. |
 | `KiwiJS.stop()` | Takes everything away. |
 | `KiwiJS.pause()`, `KiwiJS.resume()` | Stops everyone where they are, and carries on. `KiwiJS.paused` says which. |
 | `KiwiJS.add(kind)` | Drops an animal in from the top. Returns `false` if there are already 40. |

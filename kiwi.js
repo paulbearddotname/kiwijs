@@ -37,18 +37,24 @@
  *                                      With 0, nobody comes or goes unless KiwiJS.add() is called
  *     data-kiwi, data-kea, data-pukeko,
  *     data-kakapo, data-penguin,
- *     data-takahe, data-moa,
- *     data-eagle                       how many of that kind at once, 1 by default, or 0 for none
+ *     data-takahe                      how many of that kind at once, 1 by default, or 0 for none
+ *     data-moa, data-eagle,
  *     data-sheep, data-cow, data-cat,
  *     data-dog                         the same, but none by default
  *     data-scale                       how big they are, 2 by default
  *     data-ledges                      a CSS selector for the elements they can stand on
  *     data-mischief="off"              stops the animals from rattling the page's elements
- *     data-events="off"                stops surprises, such as the skydiver
+ *     data-speech="on"                 gives the animals speech bubbles, which are off by default
+ *     data-events="off"                stops all the surprises
+ *     data-skydiver, data-flyer,
+ *     data-muster, data-cones          "on" lets that surprise happen by itself, off by default
+ *     data-wire, data-jandal,
+ *     data-magpie, data-vote,
+ *     data-fantail, data-butterfly     the same, but on by default, so "off" stops that one
  *     data-autostart="off"             waits for KiwiJS.start()
  *
  * From a script: KiwiJS.start(options), stop(), pause(), resume(), add(kind), happen(event),
- * and paused. The kinds and events are listed in KINDS and EVENTS below.
+ * and paused. The kinds are listed in KINDS below, and the events in SURPRISES.
  */
 (() => {
     "use strict";
@@ -105,7 +111,7 @@
 
         const leg = (x, offset, colour) => {
             const [dx, up] = step(pose, offset);
-            p.material = "skin";
+            p.material = "hide";
             p.taper(x + 1.5, Math.min(33 + drop, 40), x + dx + 1.5, 41 - up, 2, 1.2, colour, up * 0.5);
             p.material = "horn";
             p.box(x + dx + 0.1, 41 - up, 3.6, 3, "#5a4650");
@@ -114,6 +120,8 @@
         if (!lying(pose)) {
             leg(14, 2, dark);
             leg(26, 1, dark);
+            leg(11, 0, skin);
+            leg(23, 3, skin);
         }
 
         // The tail, then the fleece
@@ -130,19 +138,16 @@
             p.material = "horn";
             p.box(12, 41, 6, 3, "#5a4650");
             p.box(24, 41, 6, 3, "#5a4650");
-        } else {
-            leg(11, 0, skin);
-            leg(23, 3, skin);
         }
 
         // The head
         const hx = 33 + (pose.hx || 0);
         const hy = 24 + drop + bob + (pose.hy || 0);
-        p.material = "skin";
+        p.material = "hide";
         p.blob([[hx, hy, 5, 5.5], [hx + 3, hy + 2, 4, 3.6]], skin);
         p.material = "wool";
         p.blob([[hx - 3, hy - 4, 3], [hx, hy - 5.5, 3], [hx + 3, hy - 4.5, 2.4]], "#ffffff");
-        p.material = "skin";
+        p.material = "hide";
         p.blob([[hx - 4.5, hy + 1, 2, 3.4, 25]], dark);
         p.eye(hx + 2, hy - 1, pose.eye);
         p.dots([[hx + 6, hy + 1], [hx + 5, hy + 1]], "#8a4a4a");
@@ -165,12 +170,12 @@
         const leg = (x, offset) => {
             const [dx, up] = step(pose, offset);
             p.material = "skin";
-            p.limb(x + 1.5, Math.min(36 + drop, 40), x + dx + 1.5, 41 - up, 1.5, shin);
-            p.taper(x + dx + 1, 42 - up, x + dx + 7, 42.6 - up, 1.2, 0.7, shin);
+            paintLeg(p, x + 1.5, Math.min(35 + drop, 40), x + dx + 1.5, 42 - up, 5.4, shin, 1.25);
         };
 
         if (!lying(pose)) {
             leg(21, 2);
+            leg(15, 0);
         }
 
         // The beak goes behind the head
@@ -180,7 +185,7 @@
         const drawBeak = () => {
             const [[ax, ay], [bx, by]] = beak;
             p.material = "horn";
-            p.taper(hx + ax, hy + ay, hx + bx, hy + by, 1.6, 0.6, horn, pose.tuck ? 0 : 1);
+            p.taper(hx + ax, hy + ay, hx + bx, hy + by, 1.15, 0.42, horn, pose.tuck ? 0 : 1);
         };
         if (!pose.tuck) {
             drawBeak();
@@ -193,6 +198,11 @@
             [hx, hy, 4.6],
         ], brown);
 
+        if (!lying(pose)) {
+            // The top of the near leg, under its coat
+            const [dx] = step(pose, 0);
+            paintThigh(p, 16.5, 33 + bob, 16.5 + dx, 42, 4.2, 1.7, brown);
+        }
         if (pose.flap) {
             p.blob([[17, bodyY - 2 - pose.flap * 2, 3, 2]], "#b07a4c");
         }
@@ -201,9 +211,7 @@
         }
         p.eye(hx + 1, hy - 1, pose.eye);
 
-        if (!lying(pose)) {
-            leg(15, 0);
-        } else {
+        if (lying(pose)) {
             p.material = "skin";
             p.box(20, 41, 9, 3, shin);
         }
@@ -247,6 +255,7 @@
         const root = [x, 27];
         const wrist = [x - 5, 27 + up * 0.6];
         p.material = "feather";
+        p.thick = 0.3;
         for (let i = 0; i < 11; i++) {
             const out = i / 10;
             const base = Math.min(1, out * 1.7);
@@ -256,16 +265,47 @@
             const length = 8 + out * 3;
             p.taper(bx, by, bx + Math.cos(angle) * length, by - Math.sin(angle) * length, 1.2, 0.75, out > 0.65 ? tips : feathers, 0.4);
         }
+        p.thick = 0.6;
         p.taper(root[0], root[1], wrist[0], wrist[1], 2.6, 1.7, arm);
+        p.thick = 1;
     }
 
-    // A thin leg, with toes
+    // A bird's leg: a scaly shank with a knob at each end, and toes with claws
     function paintLeg(p, x0, y0, x1, y1, toe, colour, width = 0.85) {
-        p.material = "skin";
-        p.taper(x1, y1, x1 - toe * 0.4, y1 + 0.5, width * 0.8, 0.35, colour);
-        p.taper(x1, y1, x1 + toe * 0.85, y1 - 0.4, width * 0.8, 0.35, colour, 0.3);
-        p.limb(x0, y0, x1, y1, width, colour);
-        p.taper(x1, y1, x1 + toe, y1 + 0.7, width * 0.85, 0.35, colour, 0.4);
+        const claw = darker(colour, 0.6);
+        const step = (reach, down, bend) => {
+            p.material = "scale";
+            p.taper(x1, y1, x1 + reach, y1 + down, width * 0.72, width * 0.36, colour, bend);
+            p.material = "horn";
+            const way = Math.sign(reach);
+            p.taper(x1 + reach, y1 + down, x1 + reach + way * 0.9, y1 + down + 0.35, width * 0.3, 0.1, claw);
+        };
+        step(-toe * 0.35, 0.6, 0);
+        step(toe * 0.8, -0.3, 0.3);
+        p.material = "scale";
+        p.taper(x0, y0, x1, y1, width * 1.05, width * 0.66, colour);
+        p.blob([[x1, y1 - 0.2, width * 0.95, width * 0.85]], colour);
+        step(toe * 0.92, 0.7, 0.4);
+    }
+
+    // The part of a leg that's covered, down to its ankle
+    function paintThigh(p, x0, y0, x1, y1, from, to, colour) {
+        p.taper(x0, y0, x0 + (x1 - x0) * 0.55, y0 + (y1 - y0) * 0.55, from, to, colour, -0.4);
+    }
+
+    // A folded wing, with its long feathers showing past its end
+    function paintFolded(p, [x, y, rx, ry, degrees], colour, tips) {
+        const angle = (degrees + (ry > rx ? 90 : 180)) * Math.PI / 180;
+        const [long, wide] = [Math.max(rx, ry), Math.min(rx, ry)];
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const at = (along, across) => [x + along * cos - across * sin, y + along * sin + across * cos];
+        p.material = "feather";
+        for (const [i, across] of [-0.5, -0.25, 0, 0.22, 0.42].entries()) {
+            p.taper(...at(long * 0.3, across * wide), ...at(long * (1.02 + i * 0.045), across * wide * 0.5), wide * 0.2, wide * 0.08, i % 2 ? tips : darker(tips, 0.14));
+        }
+        p.material = "wing";
+        p.blob([[x, y, rx, ry, degrees]], colour);
+        p.material = "feather";
     }
 
     function drawKea(p, pose) {
@@ -278,15 +318,16 @@
             const side = back ? -1 : 1;
             p.material = "horn";
             p.polygon([
-                [hx + side * 2, hy - 4], [hx + side * 6, hy - 3.8], [hx + side * 9.5, hy - 1], [hx + side * 10, hy + 3],
-                [hx + side * 8.6, hy + 7.5], [hx + side * 7.2, hy + 3], [hx + side * 2, hy + 4],
-            ], grey);
+                [hx + side * 1, hy - 3.4], [hx + side * 6, hy - 3.6], [hx + side * 9.4, hy - 1.4], [hx + side * 10.4, hy + 2.8],
+                [hx + side * 9.2, hy + 7.4], [hx + side * 7.8, hy + 3.4], [hx + side * 5.4, hy + 2], [hx + side * 1, hy + 2.6],
+            ], "#4b4a52");
+            p.taper(hx + side * 2, hy + 2.6, hx + side * 6, hy + 3.7, 1.4, 0.7, "#5c5a60", -0.3);
             if (pose.mouth === "open") {
                 p.line(hx + side * 3, hy + 5, hx + side * 6, hy + 6, INK, 2);
             }
             p.material = "feather";
-            p.blob([[hx, hy, 5.2, 5]], green);
-            p.eye(hx + side, hy - 1, pose.eye, "#e8c84a");
+            p.blob([[hx, hy, 5.3, 4.7, side * 12]], green);
+            p.eye(hx + side * 1.4, hy - 1, pose.eye, undefined, 0.76, "#c9a83a");
         };
 
         if (pose.fly !== undefined) {
@@ -320,7 +361,7 @@
         }
         p.material = "feather";
         p.blob([[22, 29 + y, 7.5, 10.5, 28], [26, 22 + y, 5]], green);
-        p.blob([[18.5, 30 + y, 5, 9.5, 32]], wing);
+        paintFolded(p, [18.5, 30 + y, 4.8, 9.5, 32], wing, "#3f5a3a");
         head((pose.back ? 23 : 28) + (pose.hx || 0), 18 + y + (pose.hy || 0), pose.back);
     }
 
@@ -336,7 +377,7 @@
             p.material = "feather";
             p.blob([[hx, hy, 4.4, 4.2]], blue);
             p.material = "horn";
-            p.polygon([[hx + 1, hy - 4], [hx + 5, hy - 3], [hx + 11, hy + 3], [hx + 4, hy + 4], [hx + 3, hy]], red);
+            p.polygon([[hx + 0.4, hy - 4.8], [hx + 4.4, hy - 4], [hx + 7, hy - 0.8], [hx + 11.6, hy + 2.6], [hx + 9, hy + 3.8], [hx + 3, hy + 3.4], [hx + 2.2, hy - 0.4]], red);
             if (pose.mouth === "open") {
                 p.line(hx + 4, hy + 5, hx + 8, hy + 6, INK, 2);
             }
@@ -384,7 +425,10 @@
         p.blob([[20, 27 + y, 9.5, 7, 8]], blue);
         p.limb(26, 25 + y, hx - 1, hy + 2, 3.6, blue);
         p.blob([[24, 27 + y, 5, 5]], blue);
-        p.blob([[17, 25 + y, 7.5, 5, 10]], back);
+        paintFolded(p, [16.6, 25 + y, 8, 4.6, 348], back, "#1d2130");
+        if (!lying(pose)) {
+            paintThigh(p, 19.5, 28 + drop, 19, 38 + drop, 2.1, 1.1, blue);
+        }
         if (pose.grip) {
             p.line(31, 21, 33, 29, "#5fae4a", 2);
             p.dots([[34, 22], [30, 20], [35, 20]], "#7fce62");
@@ -554,7 +598,7 @@
             p.blob([[19, 31 + y + arch, 10, 5.2 - arch / 4], [27, 30.5 + y, 5, 5.2], [12, 31.5 + y, 5, 5.4]], coat);
             if (stripe) {
                 for (const x of [11, 15, 19, 23]) {
-                    p.line(x, 27.5 + y + arch, x - 1, 32 + y + arch, stripe, 1.8);
+                    p.patch([[x - 0.4, 29.6 + y + arch, 0.62, 3.2, 12], [x + 1.4, 28.4 + y + arch, 0.4, 1.9, 18]], stripe);
                 }
             }
             if (lying(pose)) {
@@ -576,9 +620,7 @@
         p.polygon([[hx - 4.6, hy - 1.5], [hx - 3.6, hy - 8.6], [hx + 0.4, hy - 3.6]], coat);
         p.patch([[hx - 2.8, hy - 4.6, 0.8, 1.8, -15]], "#d9a29a");
         if (stripe) {
-            p.line(hx - 0.5, hy - 4.2, hx - 0.8, hy - 2, stripe);
-            p.line(hx + 1.6, hy - 4, hx + 1.4, hy - 2.2, stripe);
-            p.line(hx - 4.6, hy + 1, hx - 2.4, hy + 1.2, stripe);
+            p.patch([[hx - 0.7, hy - 3.1, 0.34, 1.3, 8], [hx + 1.5, hy - 3.2, 0.32, 1.1, 4], [hx - 3.4, hy + 1.1, 1.3, 0.32, 8]], stripe);
         }
         p.blob([[hx + 3.4, hy + 1.8, 2.3, 1.8]], bib || lighter(coat, 0.12));
         p.dots([[hx + 5.2, hy + 0.8]], "#d98a8a");
@@ -660,8 +702,8 @@
 
         const mottle = (points) => {
             for (const [x, dy] of points) {
-                p.line(x, dy + y, x + 1.6, dy + 1 + y, "#3f4a24", 1.4);
-                p.line(x + 0.4, dy + 1.4 + y, x + 1.8, dy + 2.2 + y, "#c9c46a");
+                p.patch([[x + 0.8, dy + 0.5 + y, 1.3, 0.55, 35]], "#36401f");
+                p.patch([[x + 1.2, dy + 1.8 + y, 1, 0.4, 35]], "#b9b45e");
             }
         };
         const head = (hx, hy) => {
@@ -706,7 +748,7 @@
         p.material = "feather";
         p.blob([[22, 29.5 + y, 9 + puff, 10.5 + puff * 0.5, 18]], moss);
         p.patch([[28 + puff, 32 + y, 5 + puff, 7]], straw);
-        p.blob([[17, 30 + y, 5.4, 8.6, 22]], deep);
+        paintFolded(p, [17, 30 + y, 5.2, 8.8, 24], deep, "#4a5a2c");
         mottle([[15, 24], [18, 26], [14, 28], [17, 30], [13, 32], [16, 34], [21, 22], [27, 29], [29, 33], [25, 35]]);
         head((pose.back ? 22 : 28) + (pose.hx || 0), 17 + y + (pose.hy || 0));
         if (puff > 1) {
@@ -793,9 +835,12 @@
         const hy = 15 + y + (pose.hy || 0);
         p.blob([[20, 27.5 + y, 11.5, 9, 6]], blue);
         p.taper(26, 24 + y, hx - 1, hy + 2, 5.6, 4.2, blue);
-        p.patch([[24, 27 + y, 6, 6]], blue);
-        p.blob([[16.5, 25.5 + y, 9, 6, 10]], green);
-        p.patch([[15, 29 + y, 7, 2.6, 12]], teal);
+
+        paintFolded(p, [16, 26 + y, 9.6, 5.6, 350], green, teal);
+        p.patch([[17, 28.8 + y, 6.4, 2, 350]], teal);
+        if (!lying(pose)) {
+            paintThigh(p, 19.5, 30 + drop, 19, 40 + drop, 2.7, 1.6, blue);
+        }
         if (pose.grip) {
             p.line(35, 21, 37, 29, "#5fae4a", 2);
         }
@@ -825,6 +870,7 @@
         };
         if (!lying(pose)) {
             leg(21, 2, "#8a7a66");
+            leg(16, 0, "#a08e76");
         }
         p.material = "fur";
         p.taper(25, 20 + y, hx - 2, hy + 1, 4.4, 1.9, brown, -3);
@@ -832,8 +878,9 @@
         if (lying(pose)) {
             p.material = "skin";
             p.box(15, 41, 13, 3, "#a08e76");
-        } else {
-            leg(16, 0, "#a08e76");
+        } else if (!pose.kick) {
+            const [dx] = step(pose, 0);
+            paintThigh(p, 17, 25 + y, 16 + dx, 42, 5, 2.2, brown);
         }
         p.material = "horn";
         p.taper(hx + 1, hy + 0.4, hx + 7, hy + 2.4, 1.5, 0.6, "#cbb98e", 0.6);
@@ -906,7 +953,7 @@
         }
         p.material = "feather";
         p.blob([[22, 27 + y, 7.6, 11, 26], [26, 20 + y, 5.2]], brown);
-        p.blob([[17.6, 29 + y, 5.2, 10.4, 30]], dark);
+        paintFolded(p, [17.6, 29 + y, 5, 10.6, 30], dark, "#2a1e1a");
         head((pose.back ? 23 : 28) + (pose.hx || 0), 14 + y + (pose.hy || 0), pose.back);
     }
 
@@ -1315,10 +1362,12 @@
     function drawFantail(p, { flap = 0 }) {
         const up = Math.cos(flap / 6 * Math.PI * 2);
         p.material = "feather";
+        p.thick = 0.2;
         for (let i = 0; i < 7; i++) {
             const angle = Math.PI * (0.8 + i * 0.09);
             p.taper(19, 27, 19 + Math.cos(angle) * 15, 27 - Math.sin(angle) * -15, 1, 2, i > 1 && i < 5 ? "#33291f" : "#f2eee4");
         }
+        p.thick = 1;
         p.taper(20, 28, 28, 26, 4.4, 4, "#c98f4e");
         p.taper(19, 25.6, 27, 23.6, 2.6, 2.4, "#6b5138");
         p.blob([[30, 23, 4, 3.6]], "#4a3a2c");
@@ -1384,7 +1433,7 @@
     const natural = (colour) => {
         const [r, g, b] = channels(colour);
         const grey = Math.round(r * 0.3 + g * 0.55 + b * 0.15).toString(16).padStart(2, "0");
-        return mix(mix(colour, `#${grey.repeat(3)}`, 0.22), "#6a5f50", 0.08);
+        return mix(mix(colour, `#${grey.repeat(3)}`, 0.12), "#6a5f50", 0.06);
     };
 
     // The same numbers for the same part each time, so that its texture doesn't flicker as it moves
@@ -1401,6 +1450,28 @@
         };
     }
 
+    // Specks a little lighter and darker, as in a photo
+    let specks = null;
+    function grain() {
+        if (!specks) {
+            specks = document.createElement("canvas");
+            specks.width = specks.height = 128;
+            const context = specks.getContext("2d");
+            const image = context.createImageData(128, 128);
+            const next = seeded("grain");
+            for (let i = 0; i < image.data.length; i += 4) {
+                const value = next() + next() - 1;
+                image.data.fill(value > 0 ? 255 : 0, i, i + 3);
+                image.data[i + 3] = Math.abs(value) * 16;
+            }
+            context.putImageData(image, 0, 0);
+        }
+        return specks;
+    }
+
+    // Coats that hide where one part meets the next
+    const SOFT = ["wool", "fur", "feather", "wing", "hide"];
+
     const FONT = "600 7px system-ui, sans-serif";
 
     // Surfaces that every drawing can use in turn, with a margin for a part that's partly outside
@@ -1413,18 +1484,62 @@
     let partsSize = 0;
     const EDGE = 4;
 
+    // The shape that light falls on has this many points in each unit
+    const FINE = 2;
+    const FORM = SIZE * FINE;
+
+    // The average of the points around each one, in this many rows of them
+    function smooth(from, reach, rows) {
+        let values = from;
+        for (const [next, line, lines, long] of [[1, FORM, rows, FORM], [FORM, 1, FORM, rows]]) {
+            const to = new Float32Array(from.length);
+            for (let i = 0; i < lines; i++) {
+                const start = i * line;
+                let sum = 0;
+                for (let j = 0; j < reach; j++) {
+                    sum += values[start + j * next];
+                }
+                for (let j = 0; j < long; j++) {
+                    if (j + reach < long) {
+                        sum += values[start + (j + reach) * next];
+                    }
+                    if (j > reach) {
+                        sum -= values[start + (j - reach - 1) * next];
+                    }
+                    to[start + j * next] = sum / (reach * 2 + 1);
+                }
+            }
+            values = to;
+        }
+        return values;
+    }
+
     class Painter {
         constructor(resolution) {
             this.resolution = resolution;
             this.material = "skin";
             this.flat = false;
+            // How far parts stand out: 1 is as round as they are wide
+            this.thick = 1;
             this.counts = new Map();
+            this.form = new Float32Array(FORM * FORM);
+            this.late = [];
+            // When it began, and how many new parts it has made
+            this.began = performance.now();
+            this.made = 0;
             this.main = this.surface();
             if (spare?.resolution !== resolution) {
                 spare = { resolution, layer: this.surface(MARGIN), edge: this.surface(MARGIN) };
             }
             this.layer = spare.layer;
             this.edge = spare.edge;
+        }
+
+        // Stop here if time is up. It always makes one new part first, so that it gets there in the end
+        wait() {
+            if (!whole && this.made && spent + performance.now() - this.began > MOST_SPENT) {
+                throw LATER;
+            }
         }
 
         // A canvas measured in units, with each whole number at the middle of one
@@ -1464,53 +1579,95 @@
             main.restore();
         }
 
-        // Darken just inside the edge of a shape
-        rim(path, colour, width, alpha) {
-            const { edge, layer } = this;
-            edge.clearRect(-MARGIN - 1, -MARGIN - 1, SIZE + MARGIN * 2 + 2, SIZE + MARGIN * 2 + 2);
-            edge.save();
-            edge.fillStyle = colour;
-            edge.fill(path);
-            // Cut away its middle
-            edge.globalCompositeOperation = "destination-out";
-            edge.globalAlpha = 0.5;
-            for (const [x, y] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) {
-                edge.save();
-                edge.translate(x * width, y * width);
-                edge.fill(path);
-                edge.restore();
+        // How far a part stands out, as if it were blown up like a balloon, from how far each point is from its edge
+        relief(path, [x0, y0, x1, y1]) {
+            const { resolution } = this;
+            const [wide, high] = [Math.ceil((x1 - x0) * FINE) + 3, Math.ceil((y1 - y0) * FINE) + 3];
+            const far = new Float32Array(wide * high);
+            let most = 0;
+            for (let y = 1; y < high - 1; y++) {
+                for (let x = 1; x < wide - 1; x++) {
+                    const i = y * wide + x;
+                    // Reading pixels back from a canvas can stall for many frames, so ask about each point
+                    if (this.layer.isPointInPath(path, (x0 + (x - 0.5) / FINE + MARGIN + 0.5) * resolution, (y0 + (y - 0.5) / FINE + MARGIN + 0.5) * resolution)) {
+                        far[i] = Math.min(far[i - 1] + 1, far[i - wide] + 1, far[i - wide - 1] + 1.41, far[i - wide + 1] + 1.41);
+                    }
+                }
             }
-            edge.restore();
-            layer.save();
-            layer.setTransform(1, 0, 0, 1, 0, 0);
-            layer.globalAlpha = alpha;
-            layer.drawImage(edge.canvas, 0, 0);
-            layer.restore();
+            for (let y = high - 2; y > 0; y--) {
+                for (let x = wide - 2; x > 0; x--) {
+                    const i = y * wide + x;
+                    if (far[i]) {
+                        far[i] = Math.min(far[i], far[i + 1] + 1, far[i + wide] + 1, far[i + wide + 1] + 1.41, far[i + wide - 1] + 1.41);
+                        most = Math.max(most, far[i]);
+                    }
+                }
+            }
+            const heights = far.map((value) => (value ? Math.sqrt(1 - (1 - value / (most + 0.5)) ** 2) * most / FINE : 0));
+            return { heights, wide, high };
         }
 
-        // How lit a point is, from 0 to 1, with the light above and behind
-        light({ box: [x0, y0, x1, y1] }, x, y) {
-            const across = (x - x0) / (x1 - x0 || 1);
-            const down = (y - y0) / (y1 - y0 || 1);
-            return clamp(1.08 - down * 0.85 - Math.abs(across - 0.42) * 0.45, 0, 1);
+        // Merge a part's relief into the rest, so that what's joined is one smooth body
+        raise({ heights, wide, high }, x0, y0) {
+            const { form } = this;
+            const hard = !SOFT.includes(this.material);
+            // It can be between two points, so that light moves as smoothly as the parts do
+            const [left, top] = [(x0 + 0.5) * FINE - 1, (y0 + 0.5) * FINE - 1];
+            const [column, line] = [Math.floor(left), Math.floor(top)];
+            const [across, down] = [left - column, top - line];
+            // How much of each of the four points around it
+            const here = (1 - across) * (1 - down) * this.thick;
+            const beside = across * (1 - down) * this.thick;
+            const above = (1 - across) * down * this.thick;
+            const corner = across * down * this.thick;
+            const [firstX, lastX] = [Math.max(1, -column), Math.min(wide, FORM - column)];
+            const [firstY, lastY] = [Math.max(1, -line), Math.min(high, FORM - line)];
+            for (let y = firstY; y < lastY; y++) {
+                for (let x = firstX; x < lastX; x++) {
+                    const j = y * wide + x;
+                    const height = heights[j] * here + heights[j - 1] * beside + heights[j - wide] * above + heights[j - wide - 1] * corner;
+                    if (height > 0) {
+                        const i = (y + line) * FORM + x + column;
+                        const under = form[i];
+                        // Hard parts are on top of what's behind them, and soft ones grow out of it
+                        if (hard) {
+                            const over = height * 1.2 + under * 0.25;
+                            form[i] = under > 0 && height < 0.5 ? under + (over - under) * height * 2 : over;
+                        } else {
+                            const over = height + under * 0.4 + 0.2;
+                            const share = clamp(0.5 + (over - under) / 3, 0, 1);
+                            form[i] = under > 0 ? under + (over - under) * share + share * (1 - share) * 0.75 : over;
+                        }
+                    }
+                }
+            }
         }
 
-        // Points spread over a shape
-        scatter({ path, box: [x0, y0, x1, y1], random }, density, most) {
+        // Points spread over a shape, on a loose grid from its anchor, each with its own random numbers.
+        // So when a shape changes, the points that are still in it don't, and its coat doesn't flicker
+        scatter({ path, box: [x0, y0, x1, y1], anchor: [ax, ay], seed }, density) {
             const points = [];
-            const count = Math.min(most, Math.max(8, (x1 - x0) * (y1 - y0) * density));
+            const gap = 1 / Math.sqrt(density);
             const scale = this.resolution;
-            for (let i = 0; i < count; i++) {
-                const [x, y] = [x0 + random() * (x1 - x0), y0 + random() * (y1 - y0)];
-                if (this.layer.isPointInPath(path, (x + MARGIN + 0.5) * scale, (y + MARGIN + 0.5) * scale)) {
-                    points.push([x, y]);
+            for (let row = Math.floor((y0 - ay) / gap); row <= (y1 - ay) / gap; row++) {
+                for (let column = Math.floor((x0 - ax) / gap); column <= (x1 - ax) / gap; column++) {
+                    let state = Math.imul(row + 512, 73856093) ^ Math.imul(column + 512, 19349663) ^ seed;
+                    const random = () => {
+                        state = Math.imul(state ^ state >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0;
+                        return ((state ^ state >>> 13) >>> 0) / 4294967296;
+                    };
+                    random();
+                    const [x, y] = [ax + (column + random()) * gap, ay + (row + random()) * gap];
+                    if (this.layer.isPointInPath(path, (x + MARGIN + 0.5) * scale, (y + MARGIN + 0.5) * scale)) {
+                        points.push([x, y, random]);
+                    }
                 }
             }
             return points;
         }
 
         // The numbers in a shape are relative to the top left of its box, so it's the same wherever it is
-        fill(path, box, colour, shape) {
+        fill(path, box, colour, shape, anchor = box) {
             const { resolution } = this;
             const name = `${this.material}${colour}`;
             const count = this.counts.get(name) || 0;
@@ -1520,8 +1677,11 @@
             if (part) {
                 parts.delete(key);
             } else {
-                this.texture(path, box, colour, seeded(name + count));
+                this.wait();
+                this.made += 1;
+                this.texture(path, box, colour, seeded(name + count), anchor);
                 part = this.crop(box);
+                part.relief = this.flat ? null : this.relief(path, box);
                 partsSize += part.size;
                 for (const [oldest, { size }] of parts) {
                     if (partsSize < MOST_PARTS) {
@@ -1532,12 +1692,16 @@
                 }
             }
             parts.set(key, part);
+            if (part.relief) {
+                this.raise(part.relief, box[0], box[1]);
+            }
             this.place(part, (box[0] + 0.5 - EDGE) * resolution, (box[1] + 0.5 - EDGE) * resolution);
         }
 
         // A copy of what's on the layer, with room for fur that sticks out, and another with a soft shadow
         crop([x0, y0, x1, y1]) {
             const { resolution } = this;
+            const soft = SOFT.includes(this.material);
             const width = Math.ceil((x1 - x0 + EDGE * 2) * resolution);
             const height = Math.ceil((y1 - y0 + EDGE * 2) * resolution);
             const copy = (source, x, y, shadow) => {
@@ -1545,8 +1709,8 @@
                 Object.assign(canvas, { width, height });
                 const context = canvas.getContext("2d");
                 if (shadow) {
-                    context.shadowColor = "rgb(15 8 15 / 0.55)";
-                    context.shadowBlur = resolution * 1.6;
+                    context.shadowColor = `rgb(12 8 16 / ${soft ? 0.22 : 0.42})`;
+                    context.shadowBlur = resolution * (soft ? 2.6 : 1.5);
                     context.shadowOffsetX = resolution * 0.3;
                     context.shadowOffsetY = resolution * 0.6;
                 }
@@ -1560,36 +1724,37 @@
         }
 
         // Light, shadow, and a texture for each material
-        texture(path, box, colour, random) {
+        texture(path, box, colour, random, anchor) {
             const { layer, material } = this;
             const [x0, y0, x1, y1] = box;
-            const part = { path, box, random };
+            const part = { path, box, random, anchor, seed: random() * 4294967296 | 0 };
 
             const [w, h] = [x1 - x0, y1 - y0];
+            const small = Math.min(w, h);
             const wool = material === "wool";
-            const fill = wool ? "#ddd2bc" : natural(colour);
-            const dark = wool ? "#75695a" : darker(fill, 0.62);
-            const bright = wool ? "#fbf5e8" : lighter(fill, material === "horn" ? 0.4 : 0.26);
+            const hard = material === "horn" || material === "shell";
+            const fill = wool ? "#d8ccb4" : natural(colour);
+            // Daylight is warm, and shadows are cool
+            const dark = wool ? "#6b5f50" : mix(fill, "#0d0b14", 0.68);
+            const bright = wool ? "#fbf4e4" : mix(fill, "#fff4df", hard ? 0.36 : 0.3);
             layer.clearRect(-MARGIN - 1, -MARGIN - 1, SIZE + MARGIN * 2 + 2, SIZE + MARGIN * 2 + 2);
-            layer.fillStyle = mix(dark, fill, 0.55);
+            layer.fillStyle = hard ? fill : mix(dark, fill, 0.86);
             layer.fill(path);
 
-            const shading = layer.createRadialGradient(x0 + w * 0.42, y0 + h * 0.22, 0, x0 + w * 0.5, y0 + h * 0.4, Math.hypot(w, h) * 0.62);
-            shading.addColorStop(0, bright);
-            shading.addColorStop(0.35, fill);
-            shading.addColorStop(1, dark);
-            this.within(() => {
-                layer.fillStyle = shading;
-                layer.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
-            });
+            // Patches a little lighter and darker, as no coat is all one colour
+            const [p1, p2, p3] = [random() * 6, random() * 6, random() * 6];
+            const mottle = (left, top) => {
+                const [x, y] = [left - anchor[0], top - anchor[1]];
+                return Math.sin(x * 0.9 + p1 + Math.sin(y * 0.7 + p2)) * Math.sin(y * 1.1 - x * 0.4 + p3);
+            };
 
             // Fine strokes are grouped by tone, as many small paths are slow
-            const tones = [0, 0.2, 0.4, 0.6, 0.8, 1].map((tone) => (tone < 0.5 ? mix(dark, fill, tone * 2) : mix(fill, bright, tone * 2 - 1)));
-            const toned = (density, most, width, alpha, trace) => {
+            const tones = [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((tone) => (tone < 0.5 ? mix(dark, fill, tone * 2) : mix(fill, bright, tone * 2 - 1)));
+            const toned = (density, width, alpha, trace, vary = 0.5) => {
                 const groups = tones.map(() => new Path2D());
-                for (const [x, y] of this.scatter(part, density, most)) {
-                    const tone = clamp(this.light(part, x, y) * 0.85 + random() * 0.5 - 0.2, 0, 0.999);
-                    trace(groups[Math.floor(tone * tones.length)], x, y);
+                for (const [x, y, random] of this.scatter(part, density)) {
+                    const tone = clamp(0.5 + (random() - 0.5) * vary + mottle(x, y) * 0.12, 0, 0.999);
+                    trace(groups[Math.floor(tone * tones.length)], x, y, random);
                 }
                 layer.lineCap = "round";
                 layer.lineWidth = width;
@@ -1600,63 +1765,115 @@
                 });
                 layer.globalAlpha = 1;
             };
+            // Hairs lie back and down, and each one bends its own way
+            const hair = (least, most, fall) => (path, x, y, random) => {
+                const length = least + random() * (most - least);
+                const angle = fall + (random() - 0.5) * 0.5 + mottle(x, y) * 0.3;
+                path.moveTo(x, y);
+                path.quadraticCurveTo(x - length * 0.55, y + length * fall * 0.3, x - length * Math.cos(angle), y + length * Math.sin(angle));
+            };
 
             if (wool) {
-                toned(4.5, 1800, 0.3, 0.8, (path, x, y) => {
+                toned(4.4, 0.26, 0.8, (path, x, y, random) => {
                     const start = random() * 6.3;
-                    const radius = 0.35 + random() * 0.5;
+                    const radius = 0.25 + random() * 0.5;
                     path.moveTo(x + Math.cos(start) * radius, y + Math.sin(start) * radius);
                     path.arc(x, y, radius, start, start + 2 + random() * 2.5);
-                });
+                }, 0.7);
             } else if (material === "fur") {
-                toned(8, 3000, 0.17, 0.75, (path, x, y) => {
-                    const length = 1.2 + random() * 1.8;
-                    path.moveTo(x, y);
-                    path.quadraticCurveTo(x - length * 0.6, y + length * 0.2, x - length * 0.85 + random() * 0.4, y + length * 0.65);
-                });
-            } else if (material === "feather") {
-                this.within(() => {
-                    // Overlapping like tiles, from the tail to the head
-                    for (const [x, y] of this.scatter(part, 1.5, 480).sort((a, b) => a[0] - b[0] - (a[1] - b[1]) * 0.5)) {
-                        const light = clamp(this.light(part, x, y) + random() * 0.24 - 0.12, 0, 1);
-                        const tint = light < 0.5 ? mix(dark, fill, light * 2) : mix(fill, bright, light * 2 - 1);
-                        layer.beginPath();
-                        layer.ellipse(x, y, 1.5, 0.85, 2.55 + random() * 0.3, 0, 6.3);
-                        layer.fillStyle = tint;
-                        layer.fill();
-                        layer.beginPath();
-                        layer.ellipse(x, y, 1.5, 0.85, 2.55, -1.3, 1.3);
-                        layer.lineWidth = 0.16;
-                        layer.strokeStyle = darker(tint, 0.26);
-                        layer.stroke();
-                    }
-                });
+                toned(5, 0.2, 0.6, hair(1.4, 3, 0.62), 0.6);
+                toned(6, 0.1, 0.8, hair(1, 2.6, 0.55), 0.8);
+            } else if (material === "feather" || material === "wing") {
+                // The soft vanes, then the edges of the bigger feathers, in rows from the head to the tail
+                this.within(() => toned(6, 0.12, 0.6, hair(0.4, 1.1, 0.65), 0.7));
+                toned(1.5, 0.12, 0.5, hair(0.3, 0.7, 0.65), 0.5);
+                if (material === "wing") {
+                    this.within(() => this.plumage(part, dark, bright));
+                }
             } else if (material === "hide") {
-                this.within(() => toned(7, 1600, 0.17, 0.5, (path, x, y) => {
-                    const length = 0.5 + random() * 0.7;
-                    path.moveTo(x, y);
-                    path.lineTo(x - length, y + length * 0.45);
-                }));
+                this.within(() => toned(7.5, 0.11, 0.6, hair(0.35, 0.95, 0.5), 0.7));
+                toned(1.5, 0.11, 0.5, hair(0.3, 0.6, 0.5), 0.5);
+            } else if (material === "scale") {
+                this.within(() => {
+                    // Bands across a leg
+                    layer.lineWidth = 0.12;
+                    layer.strokeStyle = dark;
+                    layer.globalAlpha = 0.45;
+                    layer.beginPath();
+                    const flat = w > h;
+                    for (let i = 0.4; i < Math.max(w, h); i += 0.55 + random() * 0.25) {
+                        layer.moveTo(flat ? x0 + i : x0, flat ? y0 : y0 + i);
+                        layer.quadraticCurveTo(flat ? x0 + i + 0.3 : x0 + w / 2, flat ? y0 + h / 2 : y0 + i + 0.35, flat ? x0 + i : x1, flat ? y1 : y0 + i);
+                    }
+                    layer.stroke();
+                    layer.globalAlpha = 1;
+                });
             } else if (material === "skin") {
-                this.within(() => toned(5, 700, 0.13, 0.28, (path, x, y) => {
+                this.within(() => toned(6, 0.1, 0.22, (path, x, y) => {
                     path.moveTo(x, y);
-                    path.lineTo(x - 0.35, y + 0.35);
+                    path.lineTo(x - 0.2, y + 0.2);
                 }));
             } else {
-                // Horn and shell shine
+                // Growth lines along horn, which a shell doesn't have
+                if (material === "horn") {
+                    this.within(() => toned(3, 0.09, 0.3, (path, x, y) => {
+                        path.moveTo(x, y);
+                        path.lineTo(x - (w > h ? 1.6 : 0.2), y + (w > h ? 0.1 : 1.2));
+                    }));
+                }
                 this.within(() => {
-                    const [x, y] = [x0 + w * 0.42, y0 + h * 0.25];
-                    const shine = layer.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.3);
-                    shine.addColorStop(0, "rgb(255 255 255 / 0.65)");
-                    shine.addColorStop(1, "rgb(255 255 255 / 0)");
+                    const [x, y] = [x0 + w * 0.42, y0 + h * 0.24];
+                    const shine = layer.createRadialGradient(x, y, 0, x, y, Math.max(w, h) * 0.24);
+                    shine.addColorStop(0, "rgb(255 252 244 / 0.55)");
+                    shine.addColorStop(0.4, "rgb(255 252 244 / 0.18)");
+                    shine.addColorStop(1, "rgb(255 252 244 / 0)");
                     layer.fillStyle = shine;
                     layer.fillRect(x0, y0, w, h);
                 });
             }
-            if (!wool && material !== "fur" && !this.flat) {
-                this.rim(path, "#140e14", 0.9, 0.16);
-                this.rim(path, "#140e14", 0.35, 0.28);
+        }
+
+        // The edges of feathers, each with the next one's shadow behind it. They get longer towards the tip of the wing
+        plumage({ path, box: [x0, y0, x1, y1], random }, dark, bright) {
+            const { layer, resolution } = this;
+            const [shadows, edges, shafts] = [new Path2D(), new Path2D(), new Path2D()];
+            // Along the way they lie, and across it
+            const [ax, ay] = [-0.62, 0.785];
+            const [middleX, middleY] = [(x0 + x1) / 2, (y0 + y1) / 2];
+            const reach = Math.hypot(x1 - x0, y1 - y0) / 2;
+            let row = 0;
+            for (let along = -reach; along < reach; row++) {
+                const far = (along + reach) / (reach * 2);
+                const length = 0.9 + far * far * 3.4;
+                const half = 0.62 + far * 0.16;
+                for (let across = -reach + (row % 2) * half; across < reach; across += half * 2) {
+                    const [u, v] = [along + (random() - 0.5) * 0.45, across + (random() - 0.5) * 0.3];
+                    const [x, y] = [middleX + ax * u - ay * v, middleY + ay * u + ax * v];
+                    if (!layer.isPointInPath(path, (x + MARGIN + 0.5) * resolution, (y + MARGIN + 0.5) * resolution)) {
+                        continue;
+                    }
+                    const tip = (target, size, on) => {
+                        const at = (a, b) => [x + ax * a - ay * b, y + ay * a + ax * b];
+                        target.moveTo(...at(on - length * 0.55, -size));
+                        target.bezierCurveTo(...at(on + length * 0.25, -size), ...at(on + length * 0.35, size), ...at(on - length * 0.55, size));
+                    };
+                    tip(shadows, half * 1.05, 0.14);
+                    tip(edges, half * 0.92, 0);
+                    if (length > 1.6) {
+                        shafts.moveTo(x + ax * length * 0.1, y + ay * length * 0.1);
+                        shafts.lineTo(x - ax * length * 0.7, y - ay * length * 0.7);
+                    }
+                }
+                along += length * 0.62;
             }
+            layer.lineCap = "round";
+            for (const [group, colour, width, alpha] of [[shadows, dark, 0.24, 0.42], [edges, bright, 0.1, 0.4], [shafts, dark, 0.09, 0.35]]) {
+                layer.globalAlpha = alpha;
+                layer.strokeStyle = colour;
+                layer.lineWidth = width;
+                layer.stroke(group);
+            }
+            layer.globalAlpha = 1;
         }
 
         blob(ellipses, fill) {
@@ -1670,7 +1887,7 @@
                 const h = Math.hypot(rx * Math.sin(angle), ry * Math.cos(angle));
                 box.splice(0, 4, Math.min(box[0], x - w), Math.min(box[1], y - h), Math.max(box[2], x + w), Math.max(box[3], y + h));
             }
-            this.fill(path, box, fill, ellipses.flatMap(([x, y, ...rest]) => [x - box[0], y - box[1], ...rest]));
+            this.fill(path, box, fill, ellipses.flatMap(([x, y, ...rest]) => [x - box[0], y - box[1], ...rest]), ellipses[0]);
         }
 
         // A marking on what's already there
@@ -1683,11 +1900,18 @@
         polygon(points, fill) {
             const path = new Path2D();
             const last = points[points.length - 1];
+            // What grows is curved, and what's made has corners
+            const grown = SOFT.includes(this.material) || this.material === "horn";
             path.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2);
             points.forEach(([x, y], i) => {
                 const next = points[(i + 1) % points.length];
-                path.arcTo(x, y, (x + next[0]) / 2, (y + next[1]) / 2, 0.9);
-                path.lineTo((x + next[0]) / 2, (y + next[1]) / 2);
+                const middle = [(x + next[0]) / 2, (y + next[1]) / 2];
+                if (grown) {
+                    path.quadraticCurveTo(x, y, ...middle);
+                } else {
+                    path.arcTo(x, y, ...middle, 0.9);
+                    path.lineTo(...middle);
+                }
             });
             path.closePath();
             const xs = points.map(([x]) => x);
@@ -1716,7 +1940,7 @@
             path.arc(x0, y0, from, angle - Math.PI / 2, angle + Math.PI / 2, true);
             path.closePath();
             const wide = Math.max(from, to);
-            this.fill(path, [Math.min(x0, x1) - wide, Math.min(y0, y1) - wide, Math.max(x0, x1) + wide, Math.max(y0, y1) + wide], fill, [x1 - x0, y1 - y0, from, to, bend]);
+            this.fill(path, [Math.min(x0, x1) - wide, Math.min(y0, y1) - wide, Math.max(x0, x1) + wide, Math.max(y0, y1) + wide], fill, [x1 - x0, y1 - y0, from, to, bend], [x0, y0]);
         }
 
         limb(x0, y0, x1, y1, radius, fill) {
@@ -1806,7 +2030,12 @@
             });
         }
 
-        eye(x, y, eye, ring, size = 1) {
+        // Eyes go on last, as they shine whatever the light is
+        eye(...details) {
+            this.late.push(() => this.drawEye(...details));
+        }
+
+        drawEye(x, y, eye, ring, size = 1, orbit = "") {
             const { main } = this;
             const disc = (dx, dy, radius, colour) => {
                 main.fillStyle = colour;
@@ -1815,7 +2044,7 @@
                 main.fill();
             };
             main.save();
-            const zoom = !ring && eye !== "wide" ? 0.72 : size;
+            const zoom = !ring && !orbit && eye !== "wide" ? 0.56 : size * 0.86;
             main.translate(x + 0.3, y + 0.2);
             main.scale(zoom, zoom);
             main.translate(-x - 0.3, -y - 0.2);
@@ -1833,17 +2062,32 @@
                 main.lineTo(x - 1, y + 1.4);
                 main.stroke();
             } else {
+                // An iris that's darker around its edge, under a lid, with the sky in it
                 const wide = eye === "wide";
-                if (wide || ring) {
-                    disc(0, 0, wide ? 2 : 1.9, ring || "#fbf8f2");
-                    main.stroke();
-                } else {
-                    disc(0, 0, 1.45, "rgb(30 18 14 / 0.6)");
+                const radius = ring ? 1.65 : 1.35;
+                disc(0, 0, radius + 0.75, "rgb(16 10 12 / 0.2)");
+                disc(0, 0, radius + 0.42, orbit || "rgb(16 10 12 / 0.45)");
+                disc(0, 0, radius + 0.14, "#120c0e");
+                if (wide) {
+                    disc(0, 0, radius + 0.25, "#efe9dd");
                 }
-                disc(0, 0, wide ? 1 : 1.2, "#1c1418");
-                disc(0.1, 0.25, 0.7, "#4a2c1a");
-                disc(0, 0, 0.5, "#0c0808");
-                disc(-0.35, -0.45, 0.38, "#ffffff");
+                const inside = wide ? radius * 0.82 : radius;
+                const [ex, ey] = [x + 0.3, y + 0.2];
+                const colour = ring || "#4a2d1c";
+                const iris = main.createRadialGradient(ex + 0.1, ey + 0.5, 0, ex, ey, inside);
+                iris.addColorStop(0, lighter(colour, 0.18));
+                iris.addColorStop(0.6, natural(colour));
+                iris.addColorStop(1, darker(colour, 0.7));
+                disc(0, 0, inside, iris);
+                disc(0, 0, inside * (ring ? 0.52 : 0.62), "#070506");
+                // The lid's shadow
+                main.lineWidth = 0.4;
+                main.strokeStyle = "rgb(8 5 8 / 0.65)";
+                main.beginPath();
+                main.arc(ex, ey, inside - 0.05, Math.PI * 1.08, Math.PI * 1.92);
+                main.stroke();
+                disc(-0.42, -0.5, 0.3, "rgb(255 255 255 / 0.95)");
+                disc(0.45, 0.55, 0.2, "rgb(200 220 240 / 0.35)");
             }
             if (this.brow) {
                 const high = y - 2.2 - this.brow * 1.6;
@@ -1856,6 +2100,104 @@
                     main.stroke();
                 }
             }
+            main.restore();
+        }
+
+        // One light over the whole drawing, from above and a little behind, and the grain of a photo
+        finish() {
+            const { main, edge } = this;
+            // Only the rows with something in them, and room for the hairs around it
+            const first = this.form.findIndex((height) => height > 0);
+            if (first < 0) {
+                return;
+            }
+            const last = this.form.findLastIndex((height) => height > 0);
+            const start = Math.max(0, Math.floor(first / FORM) - 8);
+            const rows = Math.min(FORM, Math.floor(last / FORM) + 9) - start;
+            const form = this.form.subarray(start * FORM, (start + rows) * FORM);
+            const near = smooth(smooth(form, 1, rows), 1, rows);
+            // How deep each point is among what's around it, as less light gets into hollows
+            const around = smooth(near, 4, rows);
+            const lit = new Float32Array(form.length);
+            const known = new Uint8Array(form.length);
+            for (let y = 1; y < rows - 1; y++) {
+                for (let x = 1; x < FORM - 1; x++) {
+                    const i = y * FORM + x;
+                    if (form[i]) {
+                        const across = (near[i - 1] - near[i + 1]) * FINE / 2;
+                        const down = (near[i - FORM] - near[i + FORM]) * FINE / 2;
+                        const size = Math.sqrt(across * across + down * down + 1);
+                        const light = (across * -0.22 + down * -0.72 + 0.66) / size;
+                        // Some comes back up from the ground
+                        const bounce = Math.max(0, down / size) ** 2 * (0.2 + 0.4 * clamp((y + start) / FINE - 35, 0, 9) / 9);
+                        lit[i] = light - 0.62 + bounce - clamp((around[i] - near[i]) * 0.1, 0, 0.3);
+                        known[i] = 1;
+                    }
+                }
+            }
+            // Hairs that stick out are lit like where they grow
+            let edges = [];
+            for (let i = FORM; i < FORM * (rows - 1); i++) {
+                if (!known[i] && (known[i - 1] || known[i + 1] || known[i - FORM] || known[i + FORM])) {
+                    edges.push(i);
+                }
+            }
+            for (let pass = 0; pass < 4; pass++) {
+                const further = [];
+                const values = edges.map((i) => {
+                    let sum = 0;
+                    let count = 0;
+                    for (const j of [i - 1, i + 1, i - FORM, i + FORM]) {
+                        if (known[j]) {
+                            sum += lit[j];
+                            count += 1;
+                        } else {
+                            further.push(j);
+                        }
+                    }
+                    return sum / count;
+                });
+                edges.forEach((i, n) => {
+                    lit[i] = values[n];
+                    known[i] = 1;
+                });
+                edges = [...new Set(further)].filter((i) => !known[i] && i >= FORM && i < FORM * (rows - 1));
+            }
+            const size = main.canvas.width;
+            main.save();
+            main.setTransform(1, 0, 0, 1, 0, 0);
+            main.imageSmoothingQuality = "high";
+            const image = new ImageData(FORM, rows);
+            const cast = new Uint32Array(image.data.buffer);
+            // Each colour is written with its opacity first, then blue, green, and red
+            const shine = (colour, strength, most) => {
+                for (let i = 0; i < cast.length; i++) {
+                    cast[i] = (clamp(lit[i] * strength, 0, most) * 255 << 24 | colour) >>> 0;
+                }
+                // A new canvas each time, as changing one that's still being drawn from can hold up the page
+                const lamp = Object.assign(document.createElement("canvas"), { width: FORM, height: FORM });
+                lamp.getContext("2d").putImageData(image, 0, start);
+                return lamp;
+            };
+            const shadow = shine(0x160a0e, -1.05, 0.68);
+            main.globalCompositeOperation = "source-atop";
+            main.drawImage(shadow, 0, 0, size, size);
+            main.fillStyle = main.createPattern(grain(), "repeat");
+            main.fillRect(0, 0, size, size);
+
+            // Light brings out the colour that's there. It's worked out on a solid copy, as on a hair's faint edge it would be white
+            const glow = shine(0xd8f2ff, 2.6, 0.95);
+            edge.save();
+            edge.setTransform(1, 0, 0, 1, 0, 0);
+            edge.clearRect(0, 0, edge.canvas.width, edge.canvas.height);
+            edge.globalCompositeOperation = "destination-over";
+            for (let i = 0; i < 4; i++) {
+                edge.drawImage(main.canvas, 0, 0);
+            }
+            edge.globalCompositeOperation = "soft-light";
+            edge.drawImage(glow, 0, 0, size, size);
+            edge.restore();
+            main.drawImage(edge.canvas, 0, 0, size, size, 0, 0, size, size);
             main.restore();
         }
 
@@ -1935,40 +2277,76 @@
         }
     }
 
+    // Drawings with no light on them, or with their own
+    const PLAIN = ["words", "canopy", "sign", "limit"];
+
     const frames = new Map();
 
-    // Milliseconds spent on new drawings lately, so that a crowd can take turns
+    // Milliseconds spent on new drawings lately. After this many in a frame, the rest wait for the next one
     let spent = 0;
-    const MOST_SPENT = 5;
+    const MOST_SPENT = 4;
 
-    // Poses change in steps, so there are few enough of them to keep the latest
+    // When there's no next frame, a drawing can't wait
+    let whole = false;
+
+    // What a drawing throws to stop where it is. Its parts are kept, so the next try gets further
+    const LATER = new Error("Kiwi JS: this drawing carries on in the next frame");
+
+    function complete(draw) {
+        whole = true;
+        try {
+            draw();
+        } finally {
+            whole = false;
+        }
+    }
+
+    function paint(kind, pose, resolution) {
+        const painter = new Painter(resolution);
+        painter.brow = pose.brow || 0;
+        DRAW[kind](painter, pose);
+        painter.wait();
+        if (!PLAIN.includes(kind)) {
+            painter.finish();
+        }
+        painter.late.forEach((draw) => draw());
+        if (pose.heart) {
+            painter.heart(42, 8 - pose.heart);
+        }
+        if (pose.sneeze) {
+            painter.dots([[42, 29], [44, 27], [45, 30], [43, 32], [46, 28], [46, 33]], "#7fb8e8");
+        }
+        if (pose.drips) {
+            painter.dots([[5, 20], [9, 14], [16, 10], [31, 9], [39, 13], [44, 19]].map(([x, y]) => [x, y + pose.drips]), "#6aa0d8");
+        }
+        if (pose.dirt) {
+            painter.dots([[10, 38], [6, 34], [3, 37], [8, 31], [1, 32]].map(([x, y], i) => [x - pose.dirt * 1.2, y - Math.sin(pose.dirt * 0.8 + i) * 4]), "#5a4330");
+        }
+        return painter.main.canvas;
+    }
+
+    // Poses change in steps, so there are few enough of them to keep the latest.
+    // Returns the last one again, or null if there isn't one, when there's no time left to draw
     function frame(kind, pose, size = 1, last = null) {
         const resolution = clamp(Math.ceil(options.scale * size * (window.devicePixelRatio || 1)), 2, 8);
         const key = `${resolution}${kind}${JSON.stringify(pose)}`;
         let image = frames.get(key);
         if (image) {
             frames.delete(key);
-        } else if (last && spent > MOST_SPENT) {
+        } else if (!whole && spent > MOST_SPENT) {
             return last;
         } else {
             const began = performance.now();
-            const painter = new Painter(resolution);
-            painter.brow = pose.brow || 0;
-            DRAW[kind](painter, pose);
-            if (pose.heart) {
-                painter.heart(42, 8 - pose.heart);
+            try {
+                image = paint(kind, pose, resolution);
+            } catch (error) {
+                if (error !== LATER) {
+                    throw error;
+                }
+                return last;
+            } finally {
+                spent += performance.now() - began;
             }
-            if (pose.sneeze) {
-                painter.dots([[42, 29], [44, 27], [45, 30], [43, 32], [46, 28], [46, 33]], "#7fb8e8");
-            }
-            if (pose.drips) {
-                painter.dots([[5, 20], [9, 14], [16, 10], [31, 9], [39, 13], [44, 19]].map(([x, y]) => [x, y + pose.drips]), "#6aa0d8");
-            }
-            if (pose.dirt) {
-                painter.dots([[10, 38], [6, 34], [3, 37], [8, 31], [1, 32]].map(([x, y], i) => [x - pose.dirt * 1.2, y - Math.sin(pose.dirt * 0.8 + i) * 4]), "#5a4330");
-            }
-            image = painter.main.canvas;
-            spent += performance.now() - began;
             // About 120 megabytes of them at most
             const most = Math.min(1500, 1.2e8 / (4 * (SIZE * resolution) ** 2));
             while (frames.size >= most) {
@@ -2030,9 +2408,15 @@
     const random = (low, high) => low + Math.random() * (high - low);
     const chance = (odds) => Math.random() < odds;
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
-    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
-    let options = { scale: 2, ledges: LEDGES, mischief: true, events: true, most: 4 };
+    // Drawing calls this for every point, and in WebKit, Math.min() and Math.max() are slower
+    function clamp(value, low, high) {
+        const most = value > high ? high : value;
+        return most < low ? low : most;
+    }
+
+
+    let options = { scale: 2, ledges: LEDGES, mischief: true, events: true, speech: false, most: 4 };
     let host = null;
     let root = null;
     let pets = [];
@@ -2040,6 +2424,7 @@
     let ledges = [];
     let paused = false;
     let request = 0;
+    let first = 0;
     let lastTime = 0;
     let lastScan = 0;
     let nextEvent = 0;
@@ -2114,7 +2499,11 @@
 
         // Show a pose, fading into it from one with a different outline
         show(pose, fade = 1) {
-            const [key, image] = frame(this.kind, pose, this.size, this.shown);
+            const drawing = frame(this.kind, pose, this.size, this.shown);
+            if (!drawing) {
+                return;
+            }
+            const [key, image] = drawing;
             if (key === this.shown?.[0] && fade === 1 && !this.faded) {
                 return;
             }
@@ -2204,8 +2593,10 @@
         }
 
         say(words, seconds = 1.2) {
-            this.words = words;
-            this.wordsLeft = seconds;
+            if (options.speech) {
+                this.words = words;
+                this.wordsLeft = seconds;
+            }
         }
 
         tick(dt) {
@@ -4551,7 +4942,11 @@
         }
     }
 
-    const shout = (owner, say, above = 0) => new Prop("words", captionLife, { owner, above, pose: { say }, x: owner.x, y: owner.y });
+    function shout(owner, say, above = 0) {
+        if (options.speech) {
+            new Prop("words", captionLife, { owner, above, pose: { say }, x: owner.x, y: owner.y });
+        }
+    }
 
     // Keep a canopy over whoever is hanging from it, from where its lines meet their harness
     function rig(flyer, canopy, heading, more) {
@@ -4804,9 +5199,15 @@
         },
     };
 
+    // Which can happen by themselves, which an option of the same name changes
+    const SURPRISES = {
+        skydiver: false, flyer: false, muster: false, cones: false,
+        wire: true, jandal: true, magpie: true, vote: true, fantail: true, butterfly: true,
+    };
+
     // Try them in any order until one can happen
     function surprise() {
-        const names = Object.keys(EVENTS);
+        const names = Object.keys(SURPRISES).filter((name) => options[name]);
         while (names.length && !EVENTS[names.splice(Math.floor(Math.random() * names.length), 1)[0]]()) {
             // That one needed somebody who isn't here
         }
@@ -5068,7 +5469,7 @@
 
     function draw(time) {
         request = requestAnimationFrame(draw);
-        // A slow drawing holds up others for a few frames
+        // A slow drawing holds up others for a frame or two
         spent = Math.max(0, spent - MOST_SPENT);
         // After a pause, or in a slow frame, carry on from where they were
         const dt = Math.min((time - lastTime) / 1000, 0.05);
@@ -5090,7 +5491,10 @@
                 sprite.tick(dt);
             }
         }
-        for (const sprite of [...pets, ...props]) {
+        // Each frame starts with a different one, so that they all get time to draw
+        const sprites = [...pets, ...props];
+        first = (first + 1) % (sprites.length || 1);
+        for (const sprite of [...sprites.slice(first), ...sprites.slice(0, first)]) {
             sprite.render();
         }
     }
@@ -5112,9 +5516,7 @@
             pet.words = null;
             pet.pose = { sit: true, eye: "shut", ...pet.species.asleep };
             pet.still();
-            // There's no next frame to put a drawing off to
-            spent = 0;
-            pet.render();
+            complete(() => pet.render());
         });
     }
 
@@ -5126,7 +5528,7 @@
         if (still.matches) {
             rest();
         } else if (paused) {
-            pets.forEach((pet) => pet.render());
+            complete(() => pets.forEach((pet) => pet.render()));
         } else {
             lastTime = performance.now();
             request = requestAnimationFrame(draw);
@@ -5142,8 +5544,8 @@
 
     // What can appear, and how many of each at once, which an option of the same name changes
     const KINDS = {
-        kiwi: 1, kea: 1, pukeko: 1, kakapo: 1, penguin: 1, takahe: 1, moa: 1, eagle: 1,
-        sheep: 0, cow: 0, cat: 0, dog: 0,
+        kiwi: 1, kea: 1, pukeko: 1, kakapo: 1, penguin: 1, takahe: 1,
+        moa: 0, eagle: 0, sheep: 0, cow: 0, cat: 0, dog: 0,
     };
 
     const api = {
@@ -5227,11 +5629,15 @@
     for (const [kind, count] of Object.entries(KINDS)) {
         options[kind] = Math.floor(number(data[kind], count, 0, 10));
     }
+    for (const [event, on] of Object.entries(SURPRISES)) {
+        options[event] = on ? data[event] !== "off" : data[event] === "on";
+    }
     options.most = Math.floor(number(data.most, 4, 0, 20));
     options.scale = number(data.scale, 2, 1, 6);
     options.ledges = data.ledges || LEDGES;
     options.mischief = data.mischief !== "off";
     options.events = data.events !== "off";
+    options.speech = data.speech === "on";
 
     if (data.autostart !== "off") {
         if (document.body) {
