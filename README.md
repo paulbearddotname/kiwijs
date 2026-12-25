@@ -10,6 +10,8 @@ It's a tribute to the desktop sheep of the 1990s.
 Open `index.html` in a browser to try it, and for the full guide.
 The page has two themes: an ordinary page, and a 1990s desktop, at `index.html?theme=1990s`.
 
+![kiwi.js: kiwi, kea, and other animals walk, fly, and drop in on a web page, and stand on what's there](kiwijs.svg)
+
 ## Website
 
 https://paulbeard.name
@@ -109,6 +111,7 @@ The surprises are `skydiver`, `flyer`, `wire`, `jandal`, `muster`, `cones`, `mag
 | `page.js` | The guide's buttons, and the desktop's windows and clock. |
 | `lint`, `test`, `simulate.js` | The tests. |
 | `favicon.svg` | The icon in the browser's tab. |
+| `kiwijs.svg` | The illustration in this README. |
 
 ## Limitations
 
