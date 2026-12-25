@@ -240,7 +240,37 @@ function comes(seed, dataset, options = {}) {
     return { tried: [...tried].sort(), spoke };
 }
 
+// Changing the style leaves everyone where they are, whether they're moving, paused, or not there yet
+function testStyle(seed) {
+    const { inside, KiwiJS, state } = world(seed);
+    KiwiJS.style = "detailed";
+    KiwiJS.start({ most: 0 });
+    assert.strictEqual(KiwiJS.style, "detailed");
+    KiwiJS.add("kiwi");
+    const [kiwi] = inside.pets;
+    for (const paused of [false, true]) {
+        if (paused) {
+            KiwiJS.pause();
+        }
+        const before = [kiwi.x, kiwi.y];
+        KiwiJS.style = paused ? "detailed" : "flat";
+        assert.strictEqual(KiwiJS.style, paused ? "detailed" : "flat");
+        assert.deepStrictEqual([kiwi.x, kiwi.y], before);
+        assert.deepStrictEqual([...inside.pets], [kiwi]);
+        assert.strictEqual(KiwiJS.paused, paused);
+    }
+    assert.throws(() => {
+        KiwiJS.style = "other";
+    }, /KiwiJS\.style/);
+    KiwiJS.stop();
+    assert.strictEqual(state.attached.size, 0, "stop() left something behind");
+}
+
 function testOptions(seed) {
+    for (const [dataset, style] of [[{}, "flat"], [{ style: "flat" }, "flat"], [{ style: "detailed" }, "detailed"], [{ style: "other" }, "flat"]]) {
+        assert.strictEqual(world(seed, false, dataset).KiwiJS.style, style);
+    }
+    testStyle(seed);
     const usual = ["butterfly", "fantail", "jandal", "magpie", "vote", "wire"];
     const all = [...usual, "cones", "flyer", "muster", "skydiver"].sort();
     assert.deepStrictEqual(comes(seed, {}), { tried: usual, spoke: false });

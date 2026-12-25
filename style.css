@@ -94,7 +94,7 @@ pre a {
     margin-inline: -0.5rem;
 }
 
-.themes {
+.choice {
     display: flex;
     width: fit-content;
     padding: 0.125rem;
@@ -102,11 +102,11 @@ pre a {
     background: var(--track);
 }
 
-.themes button:hover {
+.choice button:hover {
     background: var(--hover);
 }
 
-.themes button[aria-pressed="true"] {
+.choice button[aria-pressed="true"] {
     background: var(--chosen);
     -webkit-text-stroke: 0.03em currentColor;
 }
@@ -258,7 +258,7 @@ td button:hover {
 
 /* Windows' contrast themes take fills away, so what's filled gets a line */
 @media (forced-colors: active) {
-    .themes button[aria-pressed="true"],
+    .choice button[aria-pressed="true"],
     .contents ul,
     .table,
     pre {
@@ -279,7 +279,7 @@ td button:hover {
     }
 
     .actions,
-    .themes,
+    .choice,
     .contents {
         display: none;
     }

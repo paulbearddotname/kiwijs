@@ -107,7 +107,7 @@ summary:focus-visible {
     outline-offset: 2px;
 }
 
-.themes {
+.choice {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -278,7 +278,7 @@ time {
 
 @media print {
     .actions,
-    .themes,
+    .choice,
     .contents,
     footer {
         display: none;

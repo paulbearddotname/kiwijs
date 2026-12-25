@@ -39,6 +39,17 @@ for (const button of document.querySelectorAll("[data-happen]")) {
     });
 }
 
+const drawings = document.querySelectorAll("[data-drawing]");
+
+for (const button of drawings) {
+    button.addEventListener("click", () => {
+        KiwiJS.style = button.dataset.drawing;
+        for (const each of drawings) {
+            each.setAttribute("aria-pressed", String(each.dataset.drawing === KiwiJS.style));
+        }
+    });
+}
+
 // ----- Themes -----
 
 const root = document.documentElement;

@@ -34,10 +34,16 @@
                 <button type="button" data-pause>Pause</button>
             </p>
 
-            <p class="themes" role="group" aria-label="Theme">
+            <p class="choice" role="group" aria-label="Theme">
                 <button type="button" data-theme="" aria-pressed="true">Ordinary page</button>
 
                 <button type="button" data-theme="1990s" aria-pressed="false">1990s desktop</button>
+            </p>
+
+            <p class="choice" role="group" aria-label="Drawing style">
+                <button type="button" data-drawing="flat" aria-pressed="true">Flat colours</button>
+
+                <button type="button" data-drawing="detailed" aria-pressed="false">Fur and feathers</button>
             </p>
 
             <nav class="contents" aria-label="Contents">
@@ -315,6 +321,10 @@
                             <td>How many of that kind at once, from 0 to 10. The table of animals shows each one's default. Use 0 to leave a kind out.</td>
                         </tr>
                         <tr>
+                            <td><code>data-style="detailed"</code></td>
+                            <td>Draws them with fur, feathers, and light. By default, they're in flat colours.</td>
+                        </tr>
+                        <tr>
                             <td><code>data-scale</code></td>
                             <td>How big they are, from 1 to 6. 2 by default.</td>
                         </tr>
@@ -376,6 +386,10 @@ KiwiJS.happen("skydiver");</code></pre>
                         <tr>
                             <td><code>KiwiJS.pause()</code>, <code>KiwiJS.resume()</code></td>
                             <td>Stops everyone where they are, and carries on. <code>KiwiJS.paused</code> says which.</td>
+                        </tr>
+                        <tr>
+                            <td><code>KiwiJS.style = "detailed"</code></td>
+                            <td>Changes how they're drawn, and everyone stays where they are. Use <code>"flat"</code> to change back. <code>KiwiJS.style</code> says which.</td>
                         </tr>
                         <tr>
                             <td><code>KiwiJS.add(kind)</code></td>

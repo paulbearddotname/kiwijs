@@ -40,6 +40,7 @@ Set these on the script element, such as `data-most="6"`:
 | --- | --- |
 | `data-most` | How many animals at once, from 0 to 20. 4 by default, and fewer in a narrow window. With 0, nobody comes or goes by themselves. |
 | `data-kiwi`, and so on | How many of that kind at once, from 0 to 10. The table of animals shows each one's default. Use 0 to leave a kind out. |
+| `data-style="detailed"` | Draws them with fur, feathers, and light. By default, they're in flat colours, as in the picture above. |
 | `data-scale` | How big they are, from 1 to 6. 2 by default. |
 | `data-ledges` | A CSS selector for what they can stand on, in place of the usual elements, such as headings, buttons, images, tables, and code. |
 | `data-mischief="off"` | Stops the animals from rattling what they stand on. Either way, nothing on the page stays moved. |
@@ -95,6 +96,7 @@ KiwiJS.happen("skydiver");
 | `KiwiJS.start(options)` | Starts, or starts again. The options are the attributes without `data-`. Use `true` or `false` in place of `"on"` or `"off"`. |
 | `KiwiJS.stop()` | Takes everything away. |
 | `KiwiJS.pause()`, `KiwiJS.resume()` | Stops everyone where they are, and carries on. `KiwiJS.paused` says which. |
+| `KiwiJS.style = "detailed"` | Changes how they're drawn, and everyone stays where they are. Use `"flat"` to change back. `KiwiJS.style` says which. |
 | `KiwiJS.add(kind)` | Drops an animal in from the top. Returns `false` if there are already 40. |
 | `KiwiJS.happen(name)` | Makes a surprise happen now. Returns `false` if it can't, such as an election with no birds. |
 

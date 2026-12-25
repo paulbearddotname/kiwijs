@@ -24,7 +24,7 @@
  */
 
 /*
- * Kiwi JS version 1.0.0: kiwi, kea, and other animals who live on your web page.
+ * Kiwi JS version 1.1.0: kiwi, kea, and other animals who live on your web page.
  *
  * A tribute to the desktop sheep of the 1990s, with its own artwork, all drawn by the code below.
  * One file, with no dependencies, images, or network requests. To add it to a page:
@@ -41,6 +41,7 @@
  *     data-moa, data-eagle,
  *     data-sheep, data-cow, data-cat,
  *     data-dog                         the same, but none by default
+ *     data-style="detailed"            draws them with fur, feathers, and light, rather than in flat colours
  *     data-scale                       how big they are, 2 by default
  *     data-ledges                      a CSS selector for the elements they can stand on
  *     data-mischief="off"              stops the animals from rattling the page's elements
@@ -54,7 +55,7 @@
  *     data-autostart="off"             waits for KiwiJS.start()
  *
  * From a script: KiwiJS.start(options), stop(), pause(), resume(), add(kind), happen(event),
- * and paused. The kinds are listed in KINDS below, and the events in SURPRISES.
+ * paused, and style, which can be changed at any time. The kinds are listed in KINDS below, and the events in SURPRISES.
  */
 (() => {
     "use strict";
@@ -1431,6 +1432,9 @@
 
     // Less vivid, as things are in daylight
     const natural = (colour) => {
+        if (!detailed()) {
+            return colour;
+        }
         const [r, g, b] = channels(colour);
         const grey = Math.round(r * 0.3 + g * 0.55 + b * 0.15).toString(16).padStart(2, "0");
         return mix(mix(colour, `#${grey.repeat(3)}`, 0.12), "#6a5f50", 0.06);
@@ -1950,7 +1954,7 @@
         trace(points, colour, width) {
             const { main } = this;
             main.save();
-            main.globalAlpha = 0.75;
+            main.globalAlpha = detailed() ? 0.75 : 1;
             main.lineCap = "round";
             main.strokeStyle = main.fillStyle = natural(colour);
             main.lineWidth = Math.max(0.3, width * 0.55);
@@ -2035,6 +2039,34 @@
             this.late.push(() => this.drawEye(...details));
         }
 
+        openEye(ex, ey, disc, wide, ring, orbit) {
+            const { main } = this;
+            // An iris that's darker around its edge, under a lid, with the sky in it
+            const radius = ring ? 1.65 : 1.35;
+            disc(0, 0, radius + 0.75, "rgb(16 10 12 / 0.2)");
+            disc(0, 0, radius + 0.42, orbit || "rgb(16 10 12 / 0.45)");
+            disc(0, 0, radius + 0.14, "#120c0e");
+            if (wide) {
+                disc(0, 0, radius + 0.25, "#efe9dd");
+            }
+            const inside = wide ? radius * 0.82 : radius;
+            const colour = ring || "#4a2d1c";
+            const iris = main.createRadialGradient(ex + 0.1, ey + 0.5, 0, ex, ey, inside);
+            iris.addColorStop(0, lighter(colour, 0.18));
+            iris.addColorStop(0.6, natural(colour));
+            iris.addColorStop(1, darker(colour, 0.7));
+            disc(0, 0, inside, iris);
+            disc(0, 0, inside * (ring ? 0.52 : 0.62), "#070506");
+            // The lid's shadow
+            main.lineWidth = 0.4;
+            main.strokeStyle = "rgb(8 5 8 / 0.65)";
+            main.beginPath();
+            main.arc(ex, ey, inside - 0.05, Math.PI * 1.08, Math.PI * 1.92);
+            main.stroke();
+            disc(-0.42, -0.5, 0.3, "rgb(255 255 255 / 0.95)");
+            disc(0.45, 0.55, 0.2, "rgb(200 220 240 / 0.35)");
+        }
+
         drawEye(x, y, eye, ring, size = 1, orbit = "") {
             const { main } = this;
             const disc = (dx, dy, radius, colour) => {
@@ -2062,32 +2094,7 @@
                 main.lineTo(x - 1, y + 1.4);
                 main.stroke();
             } else {
-                // An iris that's darker around its edge, under a lid, with the sky in it
-                const wide = eye === "wide";
-                const radius = ring ? 1.65 : 1.35;
-                disc(0, 0, radius + 0.75, "rgb(16 10 12 / 0.2)");
-                disc(0, 0, radius + 0.42, orbit || "rgb(16 10 12 / 0.45)");
-                disc(0, 0, radius + 0.14, "#120c0e");
-                if (wide) {
-                    disc(0, 0, radius + 0.25, "#efe9dd");
-                }
-                const inside = wide ? radius * 0.82 : radius;
-                const [ex, ey] = [x + 0.3, y + 0.2];
-                const colour = ring || "#4a2d1c";
-                const iris = main.createRadialGradient(ex + 0.1, ey + 0.5, 0, ex, ey, inside);
-                iris.addColorStop(0, lighter(colour, 0.18));
-                iris.addColorStop(0.6, natural(colour));
-                iris.addColorStop(1, darker(colour, 0.7));
-                disc(0, 0, inside, iris);
-                disc(0, 0, inside * (ring ? 0.52 : 0.62), "#070506");
-                // The lid's shadow
-                main.lineWidth = 0.4;
-                main.strokeStyle = "rgb(8 5 8 / 0.65)";
-                main.beginPath();
-                main.arc(ex, ey, inside - 0.05, Math.PI * 1.08, Math.PI * 1.92);
-                main.stroke();
-                disc(-0.42, -0.5, 0.3, "rgb(255 255 255 / 0.95)");
-                disc(0.45, 0.55, 0.2, "rgb(200 220 240 / 0.35)");
+                this.openEye(x + 0.3, y + 0.2, disc, eye === "wide", ring, orbit);
             }
             if (this.brow) {
                 const high = y - 2.2 - this.brow * 1.6;
@@ -2277,6 +2284,63 @@
         }
     }
 
+    // The same shapes in flat colours, with no texture, light, or shadow
+    class FlatPainter extends Painter {
+        // With no shading, a pale part wouldn't show on a white page. A marking has the rest of the animal around it
+        tint(colour) {
+            if (this.material === "wool") {
+                return "#e3d8c3";
+            }
+            const pale = !this.flat && channels(colour).every((value) => value >= 224);
+            return pale ? darker(colour, 0.1) : colour;
+        }
+
+        fill(path, box, colour) {
+            const { main } = this;
+            main.save();
+            // Nothing goes below the ground
+            main.beginPath();
+            main.rect(-0.5, -0.5, SIZE, FEET);
+            main.clip();
+            main.fillStyle = this.tint(colour);
+            main.fill(path);
+            main.restore();
+        }
+
+        cloth(points, colour) {
+            const { main } = this;
+            main.save();
+            main.beginPath();
+            points.forEach(([x, y]) => main.lineTo(x, y));
+            main.closePath();
+            main.lineWidth = 0.12;
+            main.fillStyle = main.strokeStyle = colour;
+            main.fill();
+            main.stroke();
+            main.restore();
+        }
+
+        openEye(ex, ey, disc, wide, ring, orbit) {
+            const radius = ring ? 1.65 : 1.35;
+            if (orbit) {
+                disc(0, 0, radius + 0.5, orbit);
+            }
+            disc(0, 0, radius + 0.2, "#120c0e");
+            if (wide) {
+                disc(0, 0, radius + 0.1, "#efe9dd");
+                disc(0, 0, radius * 0.7, "#120c0e");
+            } else if (ring) {
+                disc(0, 0, radius, ring);
+                disc(0, 0, radius * 0.52, "#120c0e");
+            }
+            disc(-0.42, -0.5, 0.4, "#ffffff");
+        }
+
+        finish() {
+            // There's no light to add
+        }
+    }
+
     // Drawings with no light on them, or with their own
     const PLAIN = ["words", "canopy", "sign", "limit"];
 
@@ -2302,7 +2366,7 @@
     }
 
     function paint(kind, pose, resolution) {
-        const painter = new Painter(resolution);
+        const painter = detailed() ? new Painter(resolution) : new FlatPainter(resolution);
         painter.brow = pose.brow || 0;
         DRAW[kind](painter, pose);
         painter.wait();
@@ -2329,7 +2393,7 @@
     // Returns the last one again, or null if there isn't one, when there's no time left to draw
     function frame(kind, pose, size = 1, last = null) {
         const resolution = clamp(Math.ceil(options.scale * size * (window.devicePixelRatio || 1)), 2, 8);
-        const key = `${resolution}${kind}${JSON.stringify(pose)}`;
+        const key = `${options.style}${resolution}${kind}${JSON.stringify(pose)}`;
         let image = frames.get(key);
         if (image) {
             frames.delete(key);
@@ -2404,6 +2468,14 @@
         }
     `;
 
+    // Shadows on the ground that match the flat drawings
+    const FLAT_STYLE = `
+        b {
+            border-radius: 50%;
+            background: rgb(42 37 34 / 0.22);
+        }
+    `;
+
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const random = (low, high) => low + Math.random() * (high - low);
     const chance = (odds) => Math.random() < odds;
@@ -2416,9 +2488,11 @@
     }
 
 
-    let options = { scale: 2, ledges: LEDGES, mischief: true, events: true, speech: false, most: 4 };
+    let options = { style: "flat", scale: 2, ledges: LEDGES, mischief: true, events: true, speech: false, most: 4 };
+    const detailed = () => options.style === "detailed";
     let host = null;
     let root = null;
+    let sheet = null;
     let pets = [];
     let props = [];
     let ledges = [];
@@ -5520,6 +5594,8 @@
         });
     }
 
+    const dress = () => sheet.replaceSync(detailed() ? STYLE : STYLE + FLAT_STYLE);
+
     function refresh() {
         cancelAnimationFrame(request);
         if (!host) {
@@ -5528,7 +5604,7 @@
         if (still.matches) {
             rest();
         } else if (paused) {
-            complete(() => pets.forEach((pet) => pet.render()));
+            complete(() => [...pets, ...props].forEach((sprite) => sprite.render()));
         } else {
             lastTime = performance.now();
             request = requestAnimationFrame(draw);
@@ -5548,6 +5624,8 @@
         moa: 0, eagle: 0, sheep: 0, cow: 0, cat: 0, dog: 0,
     };
 
+    const STYLES = ["flat", "detailed"];
+
     const api = {
         start(changes = {}) {
             api.stop();
@@ -5555,8 +5633,8 @@
             host = document.createElement("kiwi-js");
             host.setAttribute("aria-hidden", "true");
             root = host.attachShadow({ mode: "closed" });
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(STYLE);
+            sheet = new CSSStyleSheet();
+            dress();
             root.adoptedStyleSheets = [sheet];
             document.body.append(host);
             measureWindow();
@@ -5617,6 +5695,22 @@
         get paused() {
             return paused;
         },
+
+        get style() {
+            return detailed() ? "detailed" : "flat";
+        },
+
+        // Everyone stays where they are, and is drawn again
+        set style(style) {
+            if (!STYLES.includes(style)) {
+                throw new TypeError(`KiwiJS.style: must be one of ${STYLES.join(", ")}`);
+            }
+            options.style = style;
+            if (host) {
+                dress();
+                refresh();
+            }
+        },
     };
 
     window.KiwiJS = api;
@@ -5633,6 +5727,7 @@
         options[event] = on ? data[event] !== "off" : data[event] === "on";
     }
     options.most = Math.floor(number(data.most, 4, 0, 20));
+    options.style = data.style === "detailed" ? "detailed" : "flat";
     options.scale = number(data.scale, 2, 1, 6);
     options.ledges = data.ledges || LEDGES;
     options.mischief = data.mischief !== "off";
