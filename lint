@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+# Exit on the first failing command
+set -e
+
+cd -- "$(dirname -- "$0")"
+
+find -- . -name '.?*' -prune -o -type f -exec bash -c 'M=$(head -c 2 -- "$0") && [[ "${M?}" == "#!" ]]' {} \; -print -exec shellcheck {} +
+
+for FILE in ./*.js
+do
+    echo "${FILE:?}"
+    node --check "${FILE:?}"
+done

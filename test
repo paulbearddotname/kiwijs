@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+
+# Exit on the first failing command. bash 3.2 ignores a failing [[ ]], so each check ends with || exit.
+set -e
+
+cd -- "$(dirname -- "$0")"
+
+./lint
+
+echo >&2
+echo 'Testing the guide, and most of an hour of behaviour in a pretend page' >&2
+
+# Each part runs at the same time as the others
+PIDS=()
+for PART in guide busy busy quiet nobody still
+do
+    node simulate.js "${PART:?}" $((RANDOM * 32768 + RANDOM)) &
+    PIDS+=("$!")
+done
+
+declare -i FAILED=0
+for PID in "${PIDS[@]}"
+do
+    wait "${PID:?}" || FAILED+=1
+done
+[[ "${FAILED:?}" -eq 0 ]] || exit
+
+echo >&2
+echo "All tests passed." >&2
